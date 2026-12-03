@@ -47,7 +47,9 @@ fun androidNdkPath(): String? {
 }
 
 fun canBuildNativeTarget(targetName: String): Boolean = when {
-    hostOs.isMacOsX && targetName.startsWith("macos") -> true
+    hostOs.isMacOsX && (targetName.startsWith("macos") ||
+        targetName.startsWith("ios") ||
+        targetName.startsWith("tvos")) -> true
     hostOs.isLinux && targetName == "linuxX64" -> true
     hostOs.isLinux && targetName == "linuxArm64" &&
         (hostArch == "aarch64" || hostArch == "arm64" || hasTool("aarch64-linux-gnu-gcc")) -> true
@@ -107,6 +109,11 @@ kotlin {
 
     // ==================== Native ====================
     macosArm64()
+    iosArm64()
+    iosX64()
+    iosSimulatorArm64()
+    tvosArm64()
+    tvosSimulatorArm64()
     linuxX64()
     linuxArm64()
     mingwX64()
@@ -265,6 +272,58 @@ if (hostOs.isMacOsX) {
         listOf(
             "-DCMAKE_OSX_ARCHITECTURES=arm64",
             "-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0",
+        ),
+    )
+    // Apple deployment targets match Kotlin/Native 2.4 defaults so the
+    // embedded zstd objects never require a newer OS than the final binary.
+    registerNativeBuild(
+        "iosArm64",
+        listOf(
+            "-DCMAKE_SYSTEM_NAME=iOS",
+            "-DCMAKE_SYSTEM_PROCESSOR=arm64",
+            "-DCMAKE_OSX_ARCHITECTURES=arm64",
+            "-DCMAKE_OSX_SYSROOT=iphoneos",
+            "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
+        ),
+    )
+    registerNativeBuild(
+        "iosX64",
+        listOf(
+            "-DCMAKE_SYSTEM_NAME=iOS",
+            "-DCMAKE_SYSTEM_PROCESSOR=x86_64",
+            "-DCMAKE_OSX_ARCHITECTURES=x86_64",
+            "-DCMAKE_OSX_SYSROOT=iphonesimulator",
+            "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
+        ),
+    )
+    registerNativeBuild(
+        "iosSimulatorArm64",
+        listOf(
+            "-DCMAKE_SYSTEM_NAME=iOS",
+            "-DCMAKE_SYSTEM_PROCESSOR=arm64",
+            "-DCMAKE_OSX_ARCHITECTURES=arm64",
+            "-DCMAKE_OSX_SYSROOT=iphonesimulator",
+            "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
+        ),
+    )
+    registerNativeBuild(
+        "tvosArm64",
+        listOf(
+            "-DCMAKE_SYSTEM_NAME=tvOS",
+            "-DCMAKE_SYSTEM_PROCESSOR=arm64",
+            "-DCMAKE_OSX_ARCHITECTURES=arm64",
+            "-DCMAKE_OSX_SYSROOT=appletvos",
+            "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
+        ),
+    )
+    registerNativeBuild(
+        "tvosSimulatorArm64",
+        listOf(
+            "-DCMAKE_SYSTEM_NAME=tvOS",
+            "-DCMAKE_SYSTEM_PROCESSOR=arm64",
+            "-DCMAKE_OSX_ARCHITECTURES=arm64",
+            "-DCMAKE_OSX_SYSROOT=appletvsimulator",
+            "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
         ),
     )
     registerNativeBuild(

@@ -5,8 +5,8 @@ name: Test
 
 # Builds, tests, and signs every artifact on the runner that can build it:
 #
-#   macOS ARM64  -> metadata + jvm + macosArm64 klib + darwin JNI artifacts
-#                   (JVM/native tests, native + JVM examples)
+#   macOS ARM64  -> metadata + jvm + macosArm64/iOS/tvOS klibs + darwin JNI
+#                   artifacts (JVM/native tests, native + JVM examples)
 #   Linux x64    -> linuxX64/linuxArm64/mingwX64 klibs + linux JNI artifacts
 #                   (JVM/native tests, native example)
 #   Windows x64  -> windows-x86_64 JNI artifact (JVM tests)
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   test-macos:
-    name: Test macOS ARM64
+    name: Test Apple (macOS + iOS/tvOS)
     runs-on: macos-latest
     steps:
       - name: Check out repository
@@ -46,7 +46,7 @@ jobs:
           chmod 600 "$RUNNER_TEMP/signing-key.gpg"
           ls -l "$RUNNER_TEMP/signing-key.gpg"
 
-      - name: Publish metadata, JVM, macosArm64, and JNI artifacts to Maven local (signed)
+      - name: Publish metadata, JVM, Apple klibs, and JNI artifacts to Maven local (signed)
         run: >
           ./gradlew --no-daemon --stacktrace
           -Dmaven.repo.local="$RUNNER_TEMP/m2"
@@ -56,6 +56,11 @@ jobs:
           :zstd-kmp:publishKotlinMultiplatformPublicationToMavenLocal
           :zstd-kmp:publishJvmPublicationToMavenLocal
           :zstd-kmp:publishMacosArm64PublicationToMavenLocal
+          :zstd-kmp:publishIosArm64PublicationToMavenLocal
+          :zstd-kmp:publishIosX64PublicationToMavenLocal
+          :zstd-kmp:publishIosSimulatorArm64PublicationToMavenLocal
+          :zstd-kmp:publishTvosArm64PublicationToMavenLocal
+          :zstd-kmp:publishTvosSimulatorArm64PublicationToMavenLocal
           :jni-jvm-darwin-aarch64:publishToMavenLocal
           :jni-jvm-darwin-x86_64:publishToMavenLocal
 

@@ -17,10 +17,16 @@ exact upstream release it wraps.
 | JVM (Windows x64, Linux x64/arm64, macOS arm64/x64) | `zstd-kmp-jni-jvm-<os>-<arch>` artifacts ship `libzstd_jni` (zstd + JNI bridge), extracted and loaded automatically |
 | Android (JVM) | `zstd-kmp-android-jvm` AAR ships `libzstd_jni.so` for arm64-v8a, armeabi-v7a, x86_64, x86 |
 | `linuxX64`, `linuxArm64`, `mingwX64`, `macosArm64` | static zstd embedded in the cinterop klib |
+| `iosArm64`, `iosX64`, `iosSimulatorArm64`, `tvosArm64`, `tvosSimulatorArm64` | static zstd embedded in the cinterop klib (iOS/tvOS 15.0 deployment target) |
 | `androidNativeArm64`, `androidNativeArm32`, `androidNativeX64`, `androidNativeX86` | static zstd embedded in the cinterop klib |
 | `js`, `wasmJs` | Emscripten-compiled zstd module + JS glue, packaged as the `@enaium/zstd-kmp` npm package |
 
 Kotlin **2.4.21**, Gradle **9.9.3**.
+
+> Maven Central coordinates are immutable. The published
+> `1.0.0-fixed.1.6.0` release predates the iOS/tvOS targets; they are part of
+> the source and the CI matrix, and will be included in the next release after
+> the project version is bumped.
 
 ## Usage
 
@@ -179,7 +185,7 @@ examples/zstd_demo/    demo scenarios (JVM, native, Android, browser, Node)
 
 Requires JDK 21+, CMake, and the toolchains for the targets you want:
 
-* macOS targets: Xcode command line tools
+* Apple targets (`macosArm64`, iOS, tvOS): macOS with Xcode command line tools and the matching SDKs
 * `linuxX64`: Linux host
 * `linuxArm64`: Linux host with `aarch64-linux-gnu-gcc` (or an arm64 host)
 * `mingwX64`: `x86_64-w64-mingw32-gcc` (Linux, or macOS with Homebrew mingw-w64)

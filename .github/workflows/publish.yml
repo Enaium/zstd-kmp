@@ -7,8 +7,8 @@ name: Publish
 # coordinates are immutable, so each per-target publication is produced by
 # exactly one runner:
 #
-#   macos-latest    -> metadata + jvm + macosArm64 klib (with embedded zstd)
-#                      + zstd-kmp-jni-jvm-darwin-{aarch64,x86_64}
+#   macos-latest    -> metadata + jvm + macosArm64/iOS/tvOS klibs (with
+#                      embedded zstd) + zstd-kmp-jni-jvm-darwin-{aarch64,x86_64}
 #   ubuntu-latest   -> linuxX64/linuxArm64/mingwX64 klibs (with embedded zstd;
 #                      the last two cross-compiled) +
 #                      zstd-kmp-jni-jvm-linux-{x86_64,aarch64}
@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   publish-macos:
-    name: Publish macOS (metadata + jvm + macosArm64 + darwin JNI)
+    name: Publish Apple (metadata + jvm + Apple klibs + darwin JNI)
     runs-on: macos-latest
     steps:
       - name: Check out repository
@@ -61,6 +61,11 @@ jobs:
           :zstd-kmp:publishKotlinMultiplatformPublicationToMavenCentralRepository
           :zstd-kmp:publishJvmPublicationToMavenCentralRepository
           :zstd-kmp:publishMacosArm64PublicationToMavenCentralRepository
+          :zstd-kmp:publishIosArm64PublicationToMavenCentralRepository
+          :zstd-kmp:publishIosX64PublicationToMavenCentralRepository
+          :zstd-kmp:publishIosSimulatorArm64PublicationToMavenCentralRepository
+          :zstd-kmp:publishTvosArm64PublicationToMavenCentralRepository
+          :zstd-kmp:publishTvosSimulatorArm64PublicationToMavenCentralRepository
           :jni-jvm-darwin-aarch64:publishMavenPublicationToMavenCentralRepository
           :jni-jvm-darwin-x86_64:publishMavenPublicationToMavenCentralRepository
           --continue
