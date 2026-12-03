@@ -12,5 +12,5 @@ allprojects {
     // <this library's version>-fixed.<pinned zstd release>: the wrapper is
     // versioned on its own, and the suffix records the exact upstream release
     // it wraps.
-    version = "1.0.0-fixed.1.6.0"
+    version = "1.0.1-fixed.1.6.0"
 }

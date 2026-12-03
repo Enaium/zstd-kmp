@@ -4,7 +4,7 @@ Kotlin Multiplatform bindings for [Zstandard](https://github.com/facebook/zstd),
 pinned to zstd **1.6.0** (commit `916e8e70b33317d469a41ee837e47317807815c8`).
 
 ```
-cn.enaium.zstd:zstd-kmp:1.0.0-fixed.1.6.0
+cn.enaium.zstd:zstd-kmp:1.0.1-fixed.1.6.0
 ```
 
 The wrapper is versioned on its own; the `-fixed.1.6.0` suffix records the
@@ -22,11 +22,6 @@ exact upstream release it wraps.
 | `js`, `wasmJs` | Emscripten-compiled zstd module + JS glue, packaged as the `@enaium/zstd-kmp` npm package |
 
 Kotlin **2.4.21**, Gradle **9.9.3**.
-
-> Maven Central coordinates are immutable. The published
-> `1.0.0-fixed.1.6.0` release predates the iOS/tvOS targets; they are part of
-> the source and the CI matrix, and will be included in the next release after
-> the project version is bumped.
 
 ## Usage
 
@@ -115,7 +110,7 @@ Emscripten module through the npm package. Add:
 ```json
 {
   "dependencies": {
-    "@enaium/zstd-kmp": "1.0.0-fixed.1.6.0"
+    "@enaium/zstd-kmp": "1.0.1-fixed.1.6.0"
   }
 }
 ```
