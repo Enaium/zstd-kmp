@@ -60,23 +60,17 @@ jobs:
           :jni-jvm-darwin-x86_64:publishToMavenLocal
 
       - name: Verify signatures
-        env:
-          SIGNING_PUBLIC_KEY: ${{ secrets.SIGNING_PUBLIC_KEY }}
         run: |
           pom=$(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.pom' | head -1)
           asc="$pom.asc"
           test -f "$asc"
-          if [ -n "$SIGNING_PUBLIC_KEY" ]; then
-            # Fresh GNUPGHOME with the public key only: importing the
-            # passphrase-protected secret key on a headless runner makes gpg
-            # try to talk to gpg-agent and fail with "Inappropriate ioctl".
-            export GNUPGHOME="$(mktemp -d)"
-            printf '%s\n' "$SIGNING_PUBLIC_KEY" | gpg --batch --import
-            gpg --batch --verify "$asc" "$pom"
-          else
-            gpg --batch --list-packets "$asc" >/dev/null
-            echo "SIGNING_PUBLIC_KEY not set; validated the signature packet only"
-          fi
+          export GNUPGHOME="$(mktemp -d)"
+          # On a headless runner gpg can import the public part of SIGNING_KEY
+          # but may fail to hand the secret part to gpg-agent ("Inappropriate
+          # ioctl for device"). The public key is what verification needs, so
+          # ignore the secret-key import status and verify the artifact.
+          gpg --batch --import "$RUNNER_TEMP/signing-key.gpg" || true
+          gpg --batch --verify "$asc" "$pom"
           echo "Signed artifacts: $(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.asc' | wc -l | tr -d ' ')"
 
       - name: Run JVM tests
@@ -135,23 +129,17 @@ jobs:
           :jni-jvm-linux-aarch64:publishToMavenLocal
 
       - name: Verify signatures
-        env:
-          SIGNING_PUBLIC_KEY: ${{ secrets.SIGNING_PUBLIC_KEY }}
         run: |
           pom=$(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.pom' | head -1)
           asc="$pom.asc"
           test -f "$asc"
-          if [ -n "$SIGNING_PUBLIC_KEY" ]; then
-            # Fresh GNUPGHOME with the public key only: importing the
-            # passphrase-protected secret key on a headless runner makes gpg
-            # try to talk to gpg-agent and fail with "Inappropriate ioctl".
-            export GNUPGHOME="$(mktemp -d)"
-            printf '%s\n' "$SIGNING_PUBLIC_KEY" | gpg --batch --import
-            gpg --batch --verify "$asc" "$pom"
-          else
-            gpg --batch --list-packets "$asc" >/dev/null
-            echo "SIGNING_PUBLIC_KEY not set; validated the signature packet only"
-          fi
+          export GNUPGHOME="$(mktemp -d)"
+          # On a headless runner gpg can import the public part of SIGNING_KEY
+          # but may fail to hand the secret part to gpg-agent ("Inappropriate
+          # ioctl for device"). The public key is what verification needs, so
+          # ignore the secret-key import status and verify the artifact.
+          gpg --batch --import "$RUNNER_TEMP/signing-key.gpg" || true
+          gpg --batch --verify "$asc" "$pom"
           echo "Signed artifacts: $(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.asc' | wc -l | tr -d ' ')"
 
       - name: Run JVM tests
@@ -262,23 +250,17 @@ jobs:
           :android-jvm:publishToMavenLocal
 
       - name: Verify signatures
-        env:
-          SIGNING_PUBLIC_KEY: ${{ secrets.SIGNING_PUBLIC_KEY }}
         run: |
           pom=$(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.pom' | head -1)
           asc="$pom.asc"
           test -f "$asc"
-          if [ -n "$SIGNING_PUBLIC_KEY" ]; then
-            # Fresh GNUPGHOME with the public key only: importing the
-            # passphrase-protected secret key on a headless runner makes gpg
-            # try to talk to gpg-agent and fail with "Inappropriate ioctl".
-            export GNUPGHOME="$(mktemp -d)"
-            printf '%s\n' "$SIGNING_PUBLIC_KEY" | gpg --batch --import
-            gpg --batch --verify "$asc" "$pom"
-          else
-            gpg --batch --list-packets "$asc" >/dev/null
-            echo "SIGNING_PUBLIC_KEY not set; validated the signature packet only"
-          fi
+          export GNUPGHOME="$(mktemp -d)"
+          # On a headless runner gpg can import the public part of SIGNING_KEY
+          # but may fail to hand the secret part to gpg-agent ("Inappropriate
+          # ioctl for device"). The public key is what verification needs, so
+          # ignore the secret-key import status and verify the artifact.
+          gpg --batch --import "$RUNNER_TEMP/signing-key.gpg" || true
+          gpg --batch --verify "$asc" "$pom"
           echo "Signed artifacts: $(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.asc' | wc -l | tr -d ' ')"
 
       - name: Assemble example APK
@@ -327,23 +309,17 @@ jobs:
           :zstd-kmp:publishJsPublicationToMavenLocal
 
       - name: Verify signatures
-        env:
-          SIGNING_PUBLIC_KEY: ${{ secrets.SIGNING_PUBLIC_KEY }}
         run: |
           pom=$(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.pom' | head -1)
           asc="$pom.asc"
           test -f "$asc"
-          if [ -n "$SIGNING_PUBLIC_KEY" ]; then
-            # Fresh GNUPGHOME with the public key only: importing the
-            # passphrase-protected secret key on a headless runner makes gpg
-            # try to talk to gpg-agent and fail with "Inappropriate ioctl".
-            export GNUPGHOME="$(mktemp -d)"
-            printf '%s\n' "$SIGNING_PUBLIC_KEY" | gpg --batch --import
-            gpg --batch --verify "$asc" "$pom"
-          else
-            gpg --batch --list-packets "$asc" >/dev/null
-            echo "SIGNING_PUBLIC_KEY not set; validated the signature packet only"
-          fi
+          export GNUPGHOME="$(mktemp -d)"
+          # On a headless runner gpg can import the public part of SIGNING_KEY
+          # but may fail to hand the secret part to gpg-agent ("Inappropriate
+          # ioctl for device"). The public key is what verification needs, so
+          # ignore the secret-key import status and verify the artifact.
+          gpg --batch --import "$RUNNER_TEMP/signing-key.gpg" || true
+          gpg --batch --verify "$asc" "$pom"
           echo "Signed artifacts: $(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.asc' | wc -l | tr -d ' ')"
 
       - name: Build the npm package
