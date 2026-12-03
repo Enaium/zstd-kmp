@@ -4,7 +4,7 @@ Kotlin Multiplatform bindings for [Zstandard](https://github.com/facebook/zstd),
 pinned to zstd **1.6.0** (commit `916e8e70b33317d469a41ee837e47317807815c8`).
 
 ```
-cn.enaium.zstd:zstd-kmp:1.0.1-fixed.1.6.0
+cn.enaium.zstd:zstd-kmp:1.0.2-fixed.1.6.0
 ```
 
 The wrapper is versioned on its own; the `-fixed.1.6.0` suffix records the
@@ -16,7 +16,7 @@ exact upstream release it wraps.
 |---|---|
 | JVM (Windows x64, Linux x64/arm64, macOS arm64/x64) | `zstd-kmp-jni-jvm-<os>-<arch>` artifacts ship `libzstd_jni` (zstd + JNI bridge), extracted and loaded automatically |
 | Android (JVM) | `zstd-kmp-android-jvm` AAR ships `libzstd_jni.so` for arm64-v8a, armeabi-v7a, x86_64, x86 |
-| `linuxX64`, `linuxArm64`, `mingwX64`, `macosArm64` | static zstd embedded in the cinterop klib |
+| `linuxX64`, `linuxArm64`, `mingwX64`, `macosArm64`, `macosX64` | static zstd embedded in the cinterop klib |
 | `iosArm64`, `iosX64`, `iosSimulatorArm64`, `tvosArm64`, `tvosSimulatorArm64` | static zstd embedded in the cinterop klib (iOS/tvOS 15.0 deployment target) |
 | `androidNativeArm64`, `androidNativeArm32`, `androidNativeX64`, `androidNativeX86` | static zstd embedded in the cinterop klib |
 | `js`, `wasmJs` | Emscripten-compiled zstd module + JS glue, packaged as the `@enaium/zstd-kmp` npm package |
@@ -110,7 +110,7 @@ Emscripten module through the npm package. Add:
 ```json
 {
   "dependencies": {
-    "@enaium/zstd-kmp": "1.0.1-fixed.1.6.0"
+    "@enaium/zstd-kmp": "1.0.2-fixed.1.6.0"
   }
 }
 ```

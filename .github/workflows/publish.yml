@@ -61,6 +61,7 @@ jobs:
           :zstd-kmp:publishKotlinMultiplatformPublicationToMavenCentralRepository
           :zstd-kmp:publishJvmPublicationToMavenCentralRepository
           :zstd-kmp:publishMacosArm64PublicationToMavenCentralRepository
+          :zstd-kmp:publishMacosX64PublicationToMavenCentralRepository
           :zstd-kmp:publishIosArm64PublicationToMavenCentralRepository
           :zstd-kmp:publishIosX64PublicationToMavenCentralRepository
           :zstd-kmp:publishIosSimulatorArm64PublicationToMavenCentralRepository

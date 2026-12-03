@@ -109,6 +109,7 @@ kotlin {
 
     // ==================== Native ====================
     macosArm64()
+    macosX64()
     iosArm64()
     iosX64()
     iosSimulatorArm64()
@@ -276,6 +277,13 @@ if (hostOs.isMacOsX) {
     )
     // Apple deployment targets match Kotlin/Native 2.4 defaults so the
     // embedded zstd objects never require a newer OS than the final binary.
+    registerNativeBuild(
+        "macosX64",
+        listOf(
+            "-DCMAKE_OSX_ARCHITECTURES=x86_64",
+            "-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0",
+        ),
+    )
     registerNativeBuild(
         "iosArm64",
         listOf(
