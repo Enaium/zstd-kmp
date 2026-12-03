@@ -1,0 +1,4 @@
+headers = zstd.h
+headerFilter = zstd*.h
+compilerOpts = -DZSTD_STATIC_LINKING_ONLY
+linkerOpts.linux = -lpthread

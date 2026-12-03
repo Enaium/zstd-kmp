@@ -1,0 +1,310 @@
+name: Test
+
+"on":
+  workflow_dispatch:
+
+# Builds, tests, and signs every artifact on the runner that can build it:
+#
+#   macOS ARM64  -> metadata + jvm + macosArm64 klib + darwin JNI artifacts
+#                   (JVM/native tests, native + JVM examples)
+#   Linux x64    -> linuxX64/linuxArm64/mingwX64 klibs + linux JNI artifacts
+#                   (JVM/native tests, native example)
+#   Windows x64  -> windows-x86_64 JNI artifact (JVM tests)
+#   Android x64  -> androidNative klibs + android-jvm/zstd-kmp AARs + example APK
+#   Web x64      -> wasmJs/js klibs + npm package + browser/js Node demos
+#
+# Every job publishes its artifacts to a throwaway Maven local repository with
+# signing enabled, then verifies that the .asc signatures were produced (and,
+# where gpg is available, verifies one cryptographically).
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-macos:
+    name: Test macOS ARM64
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Configure JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode signing key
+        run: |
+          echo "${{ secrets.SIGNING_KEY }}" | tr -d ' \n' | base64 -d > "$RUNNER_TEMP/signing-key.gpg"
+          chmod 600 "$RUNNER_TEMP/signing-key.gpg"
+          ls -l "$RUNNER_TEMP/signing-key.gpg"
+
+      - name: Publish metadata, JVM, macosArm64, and JNI artifacts to Maven local (signed)
+        run: >
+          ./gradlew --no-daemon --stacktrace
+          -Dmaven.repo.local="$RUNNER_TEMP/m2"
+          -Psigning.keyId="${{ secrets.SIGNING_KEY_ID }}"
+          -Psigning.secretKeyRingFile="$RUNNER_TEMP/signing-key.gpg"
+          -Psigning.password="${{ secrets.SIGNING_PASSWORD }}"
+          :zstd-kmp:publishKotlinMultiplatformPublicationToMavenLocal
+          :zstd-kmp:publishJvmPublicationToMavenLocal
+          :zstd-kmp:publishMacosArm64PublicationToMavenLocal
+          :jni-jvm-darwin-aarch64:publishToMavenLocal
+          :jni-jvm-darwin-x86_64:publishToMavenLocal
+
+      - name: Verify signatures
+        run: |
+          gpg --import "$RUNNER_TEMP/signing-key.gpg"
+          pom=$(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.pom' | head -1)
+          asc="$pom.asc"
+          test -f "$asc"
+          gpg --verify "$asc" "$pom"
+          echo "Signed artifacts: $(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.asc' | wc -l | tr -d ' ')"
+
+      - name: Run JVM tests
+        run: ./gradlew --no-daemon --stacktrace :zstd-kmp:jvmTest
+
+      - name: Run native tests (macosArm64)
+        run: ./gradlew --no-daemon --stacktrace :zstd-kmp:macosArm64Test
+
+      - name: Run example (JVM)
+        run: ./gradlew --no-daemon --stacktrace :examples:zstd_demo:jvmRun
+
+      - name: Run example (macosArm64)
+        run: ./gradlew --no-daemon --stacktrace :examples:zstd_demo:runDebugExecutableMacosArm64
+
+  test-linux:
+    name: Test Linux x64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Configure JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install cross toolchains
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build make \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode signing key
+        run: |
+          echo "${{ secrets.SIGNING_KEY }}" | tr -d ' \n' | base64 -d > "$RUNNER_TEMP/signing-key.gpg"
+          chmod 600 "$RUNNER_TEMP/signing-key.gpg"
+
+      - name: Publish linux/mingw klibs and Linux JNI artifacts to Maven local (signed)
+        run: >
+          ./gradlew --no-daemon --stacktrace
+          -Dmaven.repo.local="$RUNNER_TEMP/m2"
+          -Psigning.keyId="${{ secrets.SIGNING_KEY_ID }}"
+          -Psigning.secretKeyRingFile="$RUNNER_TEMP/signing-key.gpg"
+          -Psigning.password="${{ secrets.SIGNING_PASSWORD }}"
+          :zstd-kmp:publishLinuxX64PublicationToMavenLocal
+          :zstd-kmp:publishLinuxArm64PublicationToMavenLocal
+          :zstd-kmp:publishMingwX64PublicationToMavenLocal
+          :jni-jvm-linux-x86_64:publishToMavenLocal
+          :jni-jvm-linux-aarch64:publishToMavenLocal
+
+      - name: Verify signatures
+        run: |
+          gpg --import "$RUNNER_TEMP/signing-key.gpg"
+          pom=$(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.pom' | head -1)
+          test -f "$pom.asc"
+          gpg --verify "$pom.asc" "$pom"
+
+      - name: Run JVM tests
+        run: ./gradlew --no-daemon --stacktrace :zstd-kmp:jvmTest
+
+      - name: Run native tests (linuxX64)
+        run: ./gradlew --no-daemon --stacktrace :zstd-kmp:linuxX64Test
+
+      - name: Run example (linuxX64)
+        run: ./gradlew --no-daemon --stacktrace :examples:zstd_demo:runDebugExecutableLinuxX64
+
+  test-windows:
+    name: Test Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Configure JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install CMake and MinGW
+        shell: pwsh
+        run: |
+          choco install cmake mingw -y --no-progress
+          echo "C:\Program Files\CMake\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          echo "C:\ProgramData\chocolatey\lib\mingw\tools\install\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode signing key
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes(
+            "$env:RUNNER_TEMP\signing-key.gpg",
+            [Convert]::FromBase64String("${{ secrets.SIGNING_KEY }}")
+          )
+          Get-Item "$env:RUNNER_TEMP\signing-key.gpg" | Select-Object Length
+
+      - name: Publish Windows JNI artifact to Maven local (signed)
+        shell: cmd
+        run: >
+          gradlew.bat --no-daemon --stacktrace
+          -Dmaven.repo.local="%RUNNER_TEMP%\m2"
+          -Psigning.keyId="${{ secrets.SIGNING_KEY_ID }}"
+          -Psigning.secretKeyRingFile="${{ runner.temp }}\signing-key.gpg"
+          -Psigning.password="${{ secrets.SIGNING_PASSWORD }}"
+          :jni-jvm-windows-x86_64:publishToMavenLocal
+
+      - name: Verify signatures exist
+        shell: pwsh
+        run: |
+          $asc = Get-ChildItem -Path "$env:RUNNER_TEMP\m2\cn\enaium\zstd" -Filter *.asc -Recurse
+          if ($asc.Count -eq 0) { throw "No signed artifacts produced" }
+          $asc | Select-Object FullName, Length
+
+      - name: Run JVM tests
+        run: ./gradlew --no-daemon --stacktrace :zstd-kmp:jvmTest
+
+  test-android:
+    name: Test Android (androidNative + APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Configure JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Android NDK, platform, and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
+            --install "ndk;27.0.12077973" "platforms;android-36" >/dev/null
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode signing key
+        run: |
+          echo "${{ secrets.SIGNING_KEY }}" | tr -d ' \n' | base64 -d > "$RUNNER_TEMP/signing-key.gpg"
+          chmod 600 "$RUNNER_TEMP/signing-key.gpg"
+
+      - name: Publish androidNative klibs and Android AARs to Maven local (signed)
+        run: >
+          ./gradlew --no-daemon --stacktrace
+          -Dmaven.repo.local="$RUNNER_TEMP/m2"
+          -Psigning.keyId="${{ secrets.SIGNING_KEY_ID }}"
+          -Psigning.secretKeyRingFile="$RUNNER_TEMP/signing-key.gpg"
+          -Psigning.password="${{ secrets.SIGNING_PASSWORD }}"
+          :zstd-kmp:publishAndroidNativeArm64PublicationToMavenLocal
+          :zstd-kmp:publishAndroidNativeArm32PublicationToMavenLocal
+          :zstd-kmp:publishAndroidNativeX64PublicationToMavenLocal
+          :zstd-kmp:publishAndroidNativeX86PublicationToMavenLocal
+          :zstd-kmp:publishAndroidPublicationToMavenLocal
+          :android-jvm:publishToMavenLocal
+
+      - name: Verify signatures
+        run: |
+          gpg --import "$RUNNER_TEMP/signing-key.gpg"
+          pom=$(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.pom' | head -1)
+          test -f "$pom.asc"
+          gpg --verify "$pom.asc" "$pom"
+
+      - name: Assemble example APK
+        run: ./gradlew --no-daemon --stacktrace :examples:zstd_demo:android:assembleDebug
+
+  test-web:
+    name: Test Web (js + wasmJs)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Configure JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Emscripten SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake make
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+          "$HOME/emsdk/emsdk" install latest
+          "$HOME/emsdk/emsdk" activate latest
+          "$HOME/emsdk/emsdk" construct_env
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode signing key
+        run: |
+          echo "${{ secrets.SIGNING_KEY }}" | tr -d ' \n' | base64 -d > "$RUNNER_TEMP/signing-key.gpg"
+          chmod 600 "$RUNNER_TEMP/signing-key.gpg"
+
+      - name: Publish js/wasmJs klibs to Maven local (signed)
+        run: >
+          ./gradlew --no-daemon --stacktrace
+          -Dmaven.repo.local="$RUNNER_TEMP/m2"
+          -Psigning.keyId="${{ secrets.SIGNING_KEY_ID }}"
+          -Psigning.secretKeyRingFile="$RUNNER_TEMP/signing-key.gpg"
+          -Psigning.password="${{ secrets.SIGNING_PASSWORD }}"
+          :zstd-kmp:publishWasmJsPublicationToMavenLocal
+          :zstd-kmp:publishJsPublicationToMavenLocal
+
+      - name: Verify signatures
+        run: |
+          gpg --import "$RUNNER_TEMP/signing-key.gpg"
+          pom=$(find "$RUNNER_TEMP/m2/cn/enaium/zstd" -name '*.pom' | head -1)
+          test -f "$pom.asc"
+          gpg --verify "$pom.asc" "$pom"
+
+      - name: Build the npm package
+        run: ./gradlew --no-daemon --stacktrace -Pwasm.emsdk="$HOME/emsdk" :zstd-kmp:assembleWasmNpm
+
+      - name: Assemble and run the browser (wasmJs) demo headlessly
+        run: |
+          ./gradlew --no-daemon --stacktrace -Pwasm.emsdk="$HOME/emsdk" :examples:zstd_demo:browser:copyWebAssets
+          node examples/zstd_demo/browser/build/browserApp/browser-node-test.mjs
+
+      - name: Assemble and run the Node (js) demo
+        run: |
+          ./gradlew --no-daemon --stacktrace -Pwasm.emsdk="$HOME/emsdk" :examples:zstd_demo:js:copyJsAssets
+          node examples/zstd_demo/js/build/jsApp/js-node-test.mjs
